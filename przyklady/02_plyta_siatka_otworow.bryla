@@ -1,0 +1,11 @@
+# Płyta 920 x 920 x 20 mm z siatką 20 x 20 = 400 otworów.
+# Otwory to JEDEN element szkicu z szykiem ("szyk 20,20 co 45,45") i JEDNO cięcie -
+# wszystkie narzędzia idą do OpenCASCADE naraz (ok. 1 s zamiast kilkudziesięciu).
+bok = 920
+grub = 20
+szkic s na XY: prostokat 0,0 bok,bok
+plyta = wyciagnij s o grub
+szkic otw na plyta.gora: okrag 25,25 r=10 szyk 20,20 co 45,45
+otwory = wytnij otw przez plyta
+# obrzeże otworów zafazowane (krawędzie powstałe z cechy 'otwory', górne)
+fazuj plyta krawedzie(z cechy otwory, okragle, z=grub) d=1

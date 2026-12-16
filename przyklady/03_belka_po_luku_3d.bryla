@@ -1,0 +1,14 @@
+# Dźwigar dwuteowy poprowadzony po ścieżce 3D: prosta 3 m -> łuk w pionie R = 2 m (do góry) -> prosta 1,5 m.
+R = 2 m
+x1 = 3 m
+w = R*sin(45)          # przesunięcie punktu pośredniego łuku
+sciezka os: 0,0,0 x1,0,0 luk x1+w,0,R-R*cos(45) x1+R,0,R x1+R,0,R+1.5 m
+
+# Przekrój dwuteowy (200 x 300) na płaszczyźnie YZ - prostopadłej do początku ścieżki.
+# W szkicu na YZ: pierwsza współrzędna = Y, druga = Z. Środek przekroju w (0,0) leży na ścieżce.
+bf = 200
+hf = 300
+tf = 20
+tw = 12
+szkic przekroj na YZ: polilinia -bf/2,-hf/2 bf/2,-hf/2 bf/2,-hf/2+tf tw/2,-hf/2+tf tw/2,hf/2-tf bf/2,hf/2-tf bf/2,hf/2 -bf/2,hf/2 -bf/2,hf/2-tf -tw/2,hf/2-tf -tw/2,-hf/2+tf -bf/2,-hf/2+tf zamknieta
+dzwigar = przeciagnij przekroj po os

@@ -1,0 +1,15 @@
+[package]
+name = "wedmcad"
+version.workspace = true
+edition.workspace = true
+[[bin]]
+name = "wedmcad"
+path = "src/main.rs"
+[dependencies]
+model = { path = "../../crates/model" }
+occt = { path = "../../crates/occt" }
+podglad = { path = "../../crates/podglad" }
+podklad = { path = "../../crates/podklad" }
+projekt = { path = "../../crates/projekt" }
+serde.workspace = true
+serde_json.workspace = true

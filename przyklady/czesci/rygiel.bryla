@@ -1,0 +1,6 @@
+# Rygiel prostokątny wzdłuż X; parametry: L (długość), b (szerokość), t (wysokość)
+L = 8 m
+b = 800
+t = 500
+szkic s na XY: prostokat 0,0 L,b
+rygiel = wyciagnij s o t

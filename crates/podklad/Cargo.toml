@@ -1,0 +1,10 @@
+[package]
+name = "podklad"
+version = "0.1.0"
+edition = "2021"
+description = "Odczyt podkladow 2D (DWG, DXF, PDF) do wspolnej postaci; zapis DXF"
+
+[dependencies]
+acadrust = "0.6.8"
+dxf = "0.6.2"
+lopdf = "0.47.0"

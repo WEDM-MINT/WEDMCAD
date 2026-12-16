@@ -1,0 +1,4 @@
+# Łożysko płytowe 300 x 300 x 40 z fazą (eksportowane też do lozysko.step jako przykład części z STEP)
+szkic s na XY: prostokat -150,-150 150,150
+lozysko = wyciagnij s o 40
+fazuj lozysko krawedzie(wszystkie) d=4

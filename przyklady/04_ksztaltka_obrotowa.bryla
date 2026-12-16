@@ -1,0 +1,11 @@
+# Kształtka obrotowa (kołnierz z szyjką i zaokrąglonym przejściem) - profil obracany wokół osi Z.
+# Szkic na XZ: pierwsza współrzędna = X (promień), druga = Z (wysokość).
+Rk = 120      # promień kołnierza
+Rs = 50       # promień szyjki
+szkic profil na XZ: polilinia 0,0 Rk,0 Rk,15 Rs+20,15 wyb -0.4 Rs,35 Rs,90 Rs+10,90 Rs+10,100 0,100 zamknieta
+korpus = obroc profil wokol Z
+# otwór przelotowy osiowy
+szkic otwor na XY: okrag 0,0 r=30
+wytnij otwor przez korpus
+# fazy na zewnętrznych krawędziach kołnierza
+fazuj korpus krawedzie(okragle, promien=Rk) d=3

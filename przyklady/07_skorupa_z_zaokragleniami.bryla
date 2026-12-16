@@ -1,0 +1,6 @@
+# Pudełko 200 x 120 x 80 z zaokrąglonymi krawędziami, wydrążone (ścianka 4), otwarte u góry.
+szkic s na XY: prostokat 0,0 200,120
+pudelko = wyciagnij s o 80
+zaokraglij pudelko krawedzie(rownolegle Z) r=15
+zaokraglij pudelko krawedzie(z=0) r=6      # wszystkie krawędzie dna naraz (proste i łuki tworzą jeden kontur)
+skorupa pudelko grubosc=4 otwarte(na pudelko.gora)

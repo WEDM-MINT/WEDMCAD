@@ -1,0 +1,10 @@
+# Złożenie: dwa słupy (ten sam plik z różnymi parametrami), rygiel i łożysko z pliku STEP.
+rozstaw = 6 m
+wys = 5 m
+s1 = wstaw "czesci/slup.bryla" H=wys d=800
+s2 = wstaw "czesci/slup.bryla" H=wys d=800
+przesun s2 o rozstaw,0,0
+rygiel = wstaw "czesci/rygiel.bryla" L=rozstaw+1 m b=900 t=600
+przesun rygiel o -0.5 m,-450,wys
+lozysko = wstaw "czesci/lozysko.step"
+przesun lozysko o 0,0,wys-40

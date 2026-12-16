@@ -1,0 +1,16 @@
+[package]
+name = "podglad"
+version = "0.1.0"
+edition = "2021"
+description = "Okno WEDMCAD (egui + OpenGL): widok 3D, podklad 2D, historia, notatki; uruchamiane przez `wedmcad okno`"
+
+[lib]
+name = "podglad"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+podklad = { path = "../podklad" }
+projekt = { path = "../projekt" }
+eframe = { version = "0.29.1", default-features = false, features = ["glow", "x11", "default_fonts"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "gif"] }

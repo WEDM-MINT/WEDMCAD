@@ -1,0 +1,5 @@
+# Przejście prostokąt -> koło -> prostokąt (gładkie), np. przejście wlotu.
+szkic dol na XY: prostokat -200,-150 200,150
+szkic srodek na XY z=300: okrag 0,0 r=100
+szkic gora na XY z=600: prostokat -100,-100 100,100
+przejscie_1 = przejscie dol srodek gora gladkie

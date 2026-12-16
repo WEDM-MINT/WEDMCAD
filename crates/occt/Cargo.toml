@@ -1,0 +1,8 @@
+[package]
+name = "occt"
+version.workspace = true
+edition.workspace = true
+description = "Bezpieczna warstwa Rust nad OpenCASCADE 7.6 (extern C, wyjatki lapane po stronie C++)"
+
+[build-dependencies]
+cc = "1"

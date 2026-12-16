@@ -1,0 +1,11 @@
+# Tarcza Ø200 x 20 z 8 otworami na okręgu (szyk kołowy), otworem środkowym i piastą z pochyleniem 10 st.
+szkic t na XY: okrag 0,0 r=100
+tarcza = wyciagnij t o 20
+szkic o1 na XY z=-5: okrag 70,0 r=8
+narz = wyciagnij o1 o 30
+szyk narz kolowy 8 wokol Z
+otwory = roznica tarcza narz
+szkic piasta na otwory.gora: okrag 0,0 r=40
+wyciagnij piasta o 30 pochylenie=10 do otwory
+szkic srodek na XY z=-5: okrag 0,0 r=15
+wytnij srodek przez otwory

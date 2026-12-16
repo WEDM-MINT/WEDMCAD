@@ -1,0 +1,5 @@
+# Słup okrągły; parametry: H (wysokość), d (średnica)
+H = 4 m
+d = 600
+szkic s na XY: okrag 0,0 d=d
+slup = wyciagnij s o H

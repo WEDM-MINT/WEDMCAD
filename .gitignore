@@ -1,0 +1,7 @@
+target/
+wydania/
+przyklady/wyniki/
+__pycache__/
+*.pyc
+.historia/
+.*.okno

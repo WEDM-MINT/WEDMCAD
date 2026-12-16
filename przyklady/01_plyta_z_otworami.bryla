@@ -1,0 +1,9 @@
+# Płyta 24 x 10 m z otworem i zaokrąglonymi narożnikami
+L = 24 m
+B = 10 m
+h = L/20
+szkic s1 na XY: prostokat 0,0 L,B
+bryla plyta = wyciagnij s1 o h
+szkic s2 na plyta.gora: okrag L/2,B/2 r=0.3 m
+otwor1 = wytnij s2 przez plyta
+zaokraglij plyta krawedzie(rownolegle Z, na plyta.gora) r=20
