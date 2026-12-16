@@ -1,6 +1,6 @@
 # WEDMCAD
 
-Parametryczny CAD 3D dla Linuksa, w którym model można rysować myszą albo opisać słowami agentowi AI. Program i opis powstają z pomocą agenta AI.
+Parametryczny CAD 3D dla Linuksa i Windowsa, w którym model można rysować myszą albo opisać słowami agentowi AI. Program i opis powstają z pomocą agenta AI.
 
 ![Okno programu](docs/zrzuty/okno.png)
 
@@ -36,15 +36,23 @@ Cały język opisuje [docs/FORMAT.md](docs/FORMAT.md).
 
 ## Ograniczenia
 
-- Na razie tylko Linux, wersja na Windowsa jest w planach. Program powstał i jest używany na Linux Mint 22 (baza Ubuntu 24.04).
+- Program powstał i jest używany na Linux Mint 22 (baza Ubuntu 24.04). Wersja dla Windowsa jest nowa i mniej sprawdzona; manipulator SpaceMouse działa na razie tylko na Linuksie.
 - Okno, język modelu i komunikaty są tylko po polsku.
 - To wczesna wersja, rozwijana dla własnych potrzeb. Ważne modele zapisuj też do STEP.
 - Nie ma rysunków wykonawczych (rzutów z wymiarami na arkuszu).
 - W tej publicznej wersji ruch widoku z manipulatora SpaceMouse jest napisany od nowa i nie był jeszcze sprawdzony na urządzeniu.
 
-## Gotowy program (bez budowania)
+## Windows 10 i 11 (64-bitowy)
 
-1. Pobierz `WEDMCAD_0.1.0_linux_x86_64.tar.gz` z działu [Releases](https://github.com/WEDM-MINT/WEDMCAD/releases) i rozpakuj cały folder.
+1. Pobierz `WEDMCAD_0.1.1_windows_x86_64.zip` z działu [Releases](https://github.com/WEDM-MINT/WEDMCAD/releases) i rozpakuj cały folder.
+2. Uruchom `wedmcad.exe`. Program nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie SmartScreen.
+3. Rysunki PDF wymagają programu Poppler: pobierz ZIP z [poppler-windows](https://github.com/oschwartz10612/poppler-windows/releases) i rozpakuj go do folderu `poppler` obok `wedmcad.exe`.
+
+Wersję dla Windowsa buduje się na Linuksie: skrypty `windows/zbuduj_occt.sh` (OpenCASCADE 7.6.3) i `windows/srodowisko_windows.sh`.
+
+## Linux: gotowy program (bez budowania)
+
+1. Pobierz `WEDMCAD_0.1.1_linux_x86_64.tar.gz` z działu [Releases](https://github.com/WEDM-MINT/WEDMCAD/releases) i rozpakuj cały folder.
 2. Doinstaluj okna wyboru pliku i obsługę PDF:
 
    ```bash
@@ -99,8 +107,8 @@ Nad polem wiadomości, po prawej stronie okna, jest przycisk z nazwą agenta:
 | [Claude Code](https://code.claude.com/docs) | domyślny; potrzebne własne konto Claude |
 | [OpenCode](https://opencode.ai) | wielu dostawców (między innymi OpenAI, GitHub Copilot, klucze API) i modele lokalne; lista modeli pochodzi z Twojego konta |
 
-1. Zainstaluj wybranego agenta według instrukcji na jego stronie.
-2. W WEDMCAD kliknij "Dodaj konto..." przy jego nazwie i zaloguj się w oknie terminala.
+1. Windows: kliknij "Zainstaluj i zaloguj" przy nazwie agenta. WEDMCAD pobierze go ze strony producenta i otworzy logowanie. Linux: zainstaluj agenta według instrukcji na jego stronie.
+2. Gdy agent już jest, konto dodasz przyciskiem "Dodaj konto..." przy jego nazwie.
 3. Otwórz listę ponownie i wybierz model.
 
 Agent uruchomiony z okna dostaje tylko narzędzia WEDMCAD, bez poleceń systemowych i edycji innych plików. Treść rozmowy i opis modelu trafiają do dostawcy, którego wybierzesz, a koszty i limity zależą od Twojego konta.

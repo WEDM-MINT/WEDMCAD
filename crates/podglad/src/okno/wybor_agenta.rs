@@ -33,7 +33,7 @@ impl App {
             for x in agenci::do_okna() { self.pobierz_modele(x); }
         }
         let mut w = teraz.clone();
-        let mut zaloguj = None;
+        let (mut zaloguj, mut instaluj) = (None, None);
         // nad przyciskiem jest miejsce przy otwartym rysunku, pod nim - w Ustawieniach
         let strona = if r.rect.center().y > ui.ctx().screen_rect().center().y { egui::AboveOrBelow::Above } else { egui::AboveOrBelow::Below };
         egui::popup_above_or_below_widget(ui, id, &r, strona, egui::PopupCloseBehavior::CloseOnClickOutside, |ui| {
@@ -47,7 +47,13 @@ impl App {
                             if jest && ui.button("Dodaj konto...").clicked() { zaloguj = Some(x); ui.memory_mut(|p| p.close_popup()); }
                         });
                     });
-                    if !jest { ui.weak("nie zainstalowany"); ui.add_space(8.0); continue; }
+                    if !jest {
+                        ui.weak(agenci::jakie_konto(x));
+                        if !cfg!(windows) { ui.weak("nie zainstalowany"); }
+                        else if ui.button("Zainstaluj i zaloguj").clicked() { instaluj = Some(x); ui.memory_mut(|p| p.close_popup()); }
+                        ui.add_space(8.0);
+                        continue;
+                    }
                     let mut wiersz = |ui: &mut egui::Ui, m: &str, n: &str| {
                         if ui.selectable_label(teraz.program == x.polecenie && teraz.model == m, n).clicked() { w = WyborAgenta { program: x.polecenie.into(), model: m.into() }; ui.memory_mut(|p| p.close_popup()); }
                     };
@@ -65,6 +71,7 @@ impl App {
                 }
             });
         });
+        if let Some(x) = instaluj { if let Err(e) = agenci::zainstaluj_i_zaloguj(x) { self.bledy = vec![e]; } }
         if let Some(x) = zaloguj { if let Err(e) = agenci::zaloguj(x) { self.bledy = vec![e]; } }
         if w != teraz {
             let mut s = self.agent();

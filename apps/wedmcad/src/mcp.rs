@@ -8,6 +8,7 @@ use projekt::proces;
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
+use projekt::system::polecenie;
 use std::process::{Command, Stdio};
 
 const FORMAT: &str = include_str!("../../../docs/FORMAT.md");
@@ -109,7 +110,7 @@ impl Serwer {
 
     /// Przebudowa w osobnym procesie; zwraca (ok, raport tekstowy).
     fn sprawdz(&self, p: &Path) -> (bool, String) {
-        match proces::wykonaj(Command::new(&self.exe).arg("sprawdz").arg(p).stdin(Stdio::null()), proces::LIMIT_PRZEBUDOWY) {
+        match proces::wykonaj(polecenie(&self.exe).arg("sprawdz").arg(p).stdin(Stdio::null()), proces::LIMIT_PRZEBUDOWY) {
             Ok(o) => {
                 let mut t = String::from_utf8_lossy(&o.stdout).to_string();
                 let e = String::from_utf8_lossy(&o.stderr);
@@ -176,7 +177,7 @@ Poniżej aktualna wersja - nanieś na nią swoją zmianę, zachowując zmiany u�
         if s.is_empty() {
             return blad("podaj plik");
         }
-        let mut p = PathBuf::from(s.strip_prefix("~/").map(|r| format!("{}/{}", std::env::var("HOME").unwrap_or_default(), r)).unwrap_or(s.to_string()));
+        let mut p = PathBuf::from(s.strip_prefix("~/").map(|r| projekt::system::dom().join(r).to_string_lossy().to_string()).unwrap_or(s.to_string()));
         if p.is_relative() {
             p = katalog_modeli().join(p);
         }
@@ -193,7 +194,7 @@ Poniżej aktualna wersja - nanieś na nią swoją zmianę, zachowując zmiany u�
             }
             nowy = true;
         }
-        let p = p.canonicalize().unwrap_or(p);
+        let p = projekt::system::pelna(&p);
         self.plik = Some(p.clone());
         self.znany = std::fs::read_to_string(&p).ok();
         zapamietaj_ostatni(&p);
@@ -209,7 +210,7 @@ Poniżej aktualna wersja - nanieś na nią swoją zmianę, zachowując zmiany u�
         if projekt::miejsca::okno_otwarte(p) {
             return "Okno z tym modelem jest już otwarte (odświeża się samo po każdej zmianie).".into();
         }
-        match Command::new(&self.exe).arg("okno").arg(p).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
+        match polecenie(&self.exe).arg("okno").arg(p).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
             Ok(_) => "Otworzono okno WEDMCAD (odświeża się samo po każdej zmianie).".into(),
             Err(e) => format!("Okna nie udało się otworzyć: {e}"),
         }
@@ -253,7 +254,7 @@ Poniżej aktualna wersja - nanieś na nią swoją zmianę, zachowując zmiany u�
 
     /// Polecenie ukrytego okna robiacego zrzut; `kat` = [yaw, pitch] w stopniach albo kierunek nazwany.
     fn polecenie_zrzutu(&self, p: &Path, png: &Path, kat: Option<[f64; 2]>, kier: &str) -> Command {
-        let mut c = Command::new(&self.exe);
+        let mut c = polecenie(&self.exe);
         c.args(["okno"]).arg(p).args(["--zrzut"]).arg(png).args(["--po-ms", "700", "--ukryte"]);
         match kat {
             Some(k) => { c.args(["--kat", &format!("{},{}", k[0], k[1])]); }
@@ -351,7 +352,7 @@ Poniżej aktualna wersja - nanieś na nią swoją zmianę, zachowując zmiany u�
         if cel.exists() && !a["nadpisz"].as_bool().unwrap_or(false) {
             return blad(format!("{} już istnieje - podaj nadpisz=true, jeśli ma być zastąpiony", cel.display()));
         }
-        match proces::wykonaj(Command::new(&self.exe).arg("eksport").arg(&p).arg(&cel).stdin(Stdio::null()), proces::LIMIT_PRZEBUDOWY) {
+        match proces::wykonaj(polecenie(&self.exe).arg("eksport").arg(&p).arg(&cel).stdin(Stdio::null()), proces::LIMIT_PRZEBUDOWY) {
             Ok(o) if o.status.success() => tekst(String::from_utf8_lossy(&o.stdout).to_string()),
             Ok(o) => blad(format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))),
             Err(e) => blad(e),
@@ -413,7 +414,7 @@ fn opis_notatek(n: &Notatki, wszystkie: bool) -> String {
 /// Okno wkleja ja do pierwszej wiadomosci, wiec agent od razu zaczyna zmieniac model.
 pub fn zadanie(a: &[String]) {
     let p = match a.iter().find(|x| !x.starts_with("--")) {
-        Some(x) => PathBuf::from(x).canonicalize().unwrap_or(PathBuf::from(x)),
+        Some(x) => projekt::system::pelna(Path::new(&x)),
         None => { eprintln!("zadanie wymaga: MODEL.bryla"); std::process::exit(2); }
     };
     let format = !a.iter().any(|x| x == "--bez-formatu");
@@ -463,7 +464,7 @@ pub fn zadanie(a: &[String]) {
 pub fn uruchom(plik: Option<&str>) {
     let exe = projekt::miejsca::program();
     // okno podaje model od razu, wiec agent nie musi wolac `otworz`
-    let plik = plik.map(|x| PathBuf::from(x).canonicalize().unwrap_or(PathBuf::from(x))).or_else(ostatni);
+    let plik = plik.map(|x| projekt::system::pelna(Path::new(&x))).or_else(ostatni);
     // agent z okna dostaje aktualny model w pierwszej wiadomosci, wiec plik z chwili startu = to, co zna
     let znany = plik.as_ref().and_then(|p| std::fs::read_to_string(p).ok());
     let mut s = Serwer { exe, plik, znany, raport: None };

@@ -1,9 +1,10 @@
-//! Zapis i druk z paska tytulu (`belka.rs`): "Zapisz jako" (okno wyboru pliku zenity: .bryla = kopia modelu z notatkami i praca
+//! Zapis i druk z paska tytulu (`belka.rs`): "Zapisz jako" (systemowe okno wyboru pliku: .bryla = kopia modelu z notatkami i praca
 //! dalej na kopii; .stl/.step = eksport) i "Do OrcaSlicera" (eksport STL do `~/.cache/wedmcad/druk/` i otwarcie
 //! w OrcaSlicerze; gdy zaznaczona jest bryla - tylko zaznaczone bryly, prosba 01.12). "Otworz" z ekranu startowego: model .bryla wprost, plik innego programu (.step, .stl, .brep, .fmk Foremki)
-//! przez `wedmcad importuj` (nowy model z krokiem `wstaw`). Eksport i okno wyboru dzialaja w tle (`wedmcad`, `zenity`, `orcaslicer`).
+//! przez `wedmcad importuj` (nowy model z krokiem `wstaw`). Eksport i okno wyboru dzialaja w tle (`projekt::system`).
 use super::*;
-use std::process::{Command, Stdio};
+use projekt::system::{polecenie, wybierz_plik};
+use std::process::Stdio;
 
 /// Wynik pracy w tle: blad do pokazania albo model do otwarcia.
 pub(super) enum WynikPliku {
@@ -18,7 +19,7 @@ pub(super) type Zadanie = Receiver<WynikPliku>;
 
 /// Eksport modelu; `bryly` niepuste = tylko te bryly.
 fn eksport(model: &Path, cel: &Path, bryly: &[String]) -> Result<(), String> {
-    let mut c = Command::new(projekt::miejsca::program());
+    let mut c = polecenie(projekt::miejsca::program());
     c.arg("eksport").arg(model).arg(cel);
     if !bryly.is_empty() { c.arg("--bryly").arg(bryly.join(",")); }
     let o = c.stdin(Stdio::null()).output().map_err(|e| e.to_string())?;
@@ -26,18 +27,11 @@ fn eksport(model: &Path, cel: &Path, bryly: &[String]) -> Result<(), String> {
 }
 
 fn zapisz_jako(model: &Path) -> WynikPliku {
-    let o = match Command::new("zenity")
-        .args(["--file-selection", "--save", "--confirm-overwrite", "--title=Zapisz jako"])
-        .arg(format!("--filename={}", model.display()))
-        .args(["--file-filter=Model WEDMCAD | *.bryla", "--file-filter=STEP | *.step *.stp", "--file-filter=STL | *.stl"])
-        .stdin(Stdio::null()).output()
-    {
-        Ok(o) => o,
-        Err(e) => return WynikPliku::Blad(format!("nie można otworzyć okna wyboru pliku: {e}")),
+    let mut cel = match wybierz_plik("Zapisz jako", model, &[("Model WEDMCAD", &["*.bryla"]), ("STEP", &["*.step", "*.stp"]), ("STL", &["*.stl"])], true) {
+        Ok(Some(p)) => p,
+        Ok(None) => return WynikPliku::Gotowe, // anulowane
+        Err(e) => return WynikPliku::Blad(e),
     };
-    let s = String::from_utf8_lossy(&o.stdout).trim().to_string();
-    if !o.status.success() || s.is_empty() { return WynikPliku::Gotowe; } // anulowane
-    let mut cel = PathBuf::from(s);
     let rozsz = cel.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     match rozsz.as_str() {
         "step" | "stp" | "stl" => match eksport(model, &cel, &[]) { Ok(()) => WynikPliku::Gotowe, Err(e) => WynikPliku::Blad(e) },
@@ -63,47 +57,38 @@ fn zapisz_jako(model: &Path) -> WynikPliku {
 }
 
 fn wybierz_obraz(_model: &Path) -> WynikPliku {
-    let o = match Command::new("zenity")
-        .args(["--file-selection", "--title=Wstaw obraz lub PDF"])
-        .arg(format!("--filename={}/", std::env::var("HOME").unwrap_or_default()))
-        .args(["--file-filter=Obrazy i PDF | *.png *.PNG *.jpg *.JPG *.jpeg *.JPEG *.webp *.bmp *.gif *.pdf *.PDF", "--file-filter=Wszystkie pliki | *"])
-        .stdin(Stdio::null()).output()
+    match wybierz_plik("Wstaw obraz lub PDF", &projekt::system::dom(),
+        &[("Obrazy i PDF", &["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp", "*.gif", "*.pdf"]), ("Wszystkie pliki", &["*"])], false)
     {
-        Ok(o) => o,
-        Err(e) => return WynikPliku::Blad(format!("nie można otworzyć okna wyboru pliku (zenity): {e}")),
-    };
-    let s = String::from_utf8_lossy(&o.stdout).trim().to_string();
-    if !o.status.success() || s.is_empty() { return WynikPliku::Gotowe; }
-    WynikPliku::Wstaw(PathBuf::from(s))
+        Ok(Some(p)) => WynikPliku::Wstaw(p),
+        Ok(None) => WynikPliku::Gotowe,
+        Err(e) => WynikPliku::Blad(e),
+    }
 }
 
 /// Do OrcaSlicera: zaznaczone bryly (prosba 01.12), bez zaznaczenia caly model.
 fn do_slicera(model: &Path, bryly: &[String]) -> WynikPliku {
-    let k = PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".cache/wedmcad/druk");
+    let k = projekt::system::podreczne().join("druk");
     let _ = std::fs::create_dir_all(&k);
     let mut nazwa = model.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or("model".into());
     if !bryly.is_empty() { nazwa = format!("{nazwa}_{}", bryly.join("_")); }
     let stl = k.join(format!("{nazwa}.stl"));
     if let Err(e) = eksport(model, &stl, bryly) { return WynikPliku::Blad(e); }
-    match Command::new("orcaslicer").arg(&stl).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
+    match projekt::system::orcaslicer().arg(&stl).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
         Ok(_) => WynikPliku::Gotowe,
         Err(e) => WynikPliku::Blad(format!("nie można uruchomić OrcaSlicera: {e}")),
     }
 }
 
 fn otworz_plik() -> WynikPliku {
-    let o = match Command::new("zenity")
-        .args(["--file-selection", "--title=Otwórz"])
-        .arg(format!("--filename={}/", projekt::miejsca::katalog_modeli().display()))
-        .args(["--file-filter=Modele i bryły | *.bryla *.step *.stp *.STEP *.STP *.stl *.STL *.brep *.fmk", "--file-filter=Wszystkie pliki | *"])
-        .stdin(Stdio::null()).output()
+    let wybrany = match wybierz_plik("Otwórz", &projekt::miejsca::katalog_modeli(),
+        &[("Modele i bryły", &["*.bryla", "*.step", "*.stp", "*.stl", "*.brep", "*.fmk"]), ("Wszystkie pliki", &["*"])], false)
     {
-        Ok(o) => o,
-        Err(e) => return WynikPliku::Blad(format!("nie można otworzyć okna wyboru pliku (zenity): {e}")),
+        Ok(Some(p)) => p,
+        Ok(None) => return WynikPliku::Gotowe,
+        Err(e) => return WynikPliku::Blad(e),
     };
-    let wybrany = String::from_utf8_lossy(&o.stdout).trim().to_string();
-    if !o.status.success() || wybrany.is_empty() { return WynikPliku::Gotowe; }
-    let o = match Command::new(projekt::miejsca::program()).arg("importuj").arg(&wybrany).stdin(Stdio::null()).output() {
+    let o = match polecenie(projekt::miejsca::program()).arg("importuj").arg(&wybrany).stdin(Stdio::null()).output() {
         Ok(o) => o,
         Err(e) => return WynikPliku::Blad(e.to_string()),
     };

@@ -68,6 +68,7 @@ fn nazwa(c: &Command) -> String {
 mod testy {
     use super::*;
 
+    #[cfg(unix)]
     #[test]
     fn zwykle_polecenie_daje_wyjscie_i_bledy() {
         let o = wykonaj(Command::new("sh").args(["-c", "echo wynik; echo uwaga >&2; exit 3"]), Duration::from_secs(10)).unwrap();
@@ -76,6 +77,7 @@ mod testy {
         assert_eq!(o.status.code(), Some(3));
     }
 
+    #[cfg(unix)]
     #[test]
     fn zawieszony_podproces_przerwany_po_limicie() {
         let t = Instant::now();
@@ -84,6 +86,7 @@ mod testy {
         assert!(e.contains("sleep 30") && e.contains("limit czasu"), "{e}");
     }
 
+    #[cfg(unix)]
     #[test]
     fn duze_wyjscie_nie_blokuje() {
         // 1 MB na stdout - wiecej niz bufor potoku; bez czytania w watkach test by wisial do limitu
@@ -92,6 +95,7 @@ mod testy {
         assert_eq!(o.stdout.len(), 1_000_000);
     }
 
+    #[cfg(unix)]
     #[test]
     fn brak_programu_to_blad_z_nazwa() {
         let e = wykonaj(&mut Command::new("/nie/ma/takiego"), Duration::from_secs(1)).unwrap_err();

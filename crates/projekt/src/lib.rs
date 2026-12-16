@@ -12,6 +12,7 @@
 //! - `acp`     - rozmowa z dowolnym agentem przez Agent Client Protocol (#23),
 //! - `ustawienia` - ustawienia programu (przyciski manipulatora, pozniej skroty),
 //! - `miejsca` - katalog modeli, ostatni model, znacznik otwartego okna,
+//! - `system`  - wszystko, co zalezy od systemu (Linux, Windows),
 //! - `proces`  - podprocesy `wedmcad` z limitem czasu (MCP, agent).
 pub mod acp;
 pub mod agent;
@@ -30,6 +31,7 @@ pub mod reguly;
 pub mod proces;
 pub mod przycinanie;
 pub mod skroty;
+pub mod system;
 pub mod szkice;
 pub mod ustawienia;
 pub mod wersje;

@@ -195,7 +195,13 @@ struct CichyStdout {
   int stary = -1;
   CichyStdout() {
     fflush(stdout); std::cout.flush();
-    int nul = open("/dev/null", O_WRONLY);
+    int nul = open(
+#ifdef _WIN32
+      "NUL",
+#else
+      "/dev/null",
+#endif
+      O_WRONLY);
     if (nul >= 0) { stary = dup(1); dup2(nul, 1); close(nul); }
   }
   ~CichyStdout() { if (stary >= 0) { fflush(stdout); std::cout.flush(); dup2(stary, 1); close(stary); } }

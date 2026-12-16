@@ -1,7 +1,7 @@
 //! Gdzie leza pliki WEDMCAD: katalog modeli, ostatnio otwarty model, znacznik otwartego okna.
 use std::path::{Path, PathBuf};
 
-fn dom() -> PathBuf { PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())) }
+use crate::system::{dom, ustawienia};
 
 /// Sciezka programu wedmcad do uruchamiania podprocesow (przebudowa, zrzut, serwer MCP, zadanie agenta).
 /// Po przebudowie programu dzialajacy proces widzi swoj plik jako "... (deleted)" - wtedy bierzemy nowa wersje spod tej samej sciezki.
@@ -23,11 +23,11 @@ pub fn katalog_modeli() -> PathBuf {
 
 const ILE_OSTATNICH: usize = 12;
 
-fn plik_ostatnich() -> PathBuf { dom().join(".config/wedmcad/ostatnie") }
+fn plik_ostatnich() -> PathBuf { ustawienia().join("ostatnie") }
 
 /// Dopisuje model na poczatek listy ostatnio uzywanych (bez powtorzen, najwyzej 12).
 pub fn zapamietaj_ostatni(p: &Path) {
-    let k = dom().join(".config/wedmcad");
+    let k = ustawienia();
     let _ = std::fs::create_dir_all(&k);
     let mut lista = vec![p.to_path_buf()];
     lista.extend(ostatnie().into_iter().filter(|x| x != p));
@@ -94,6 +94,6 @@ pub fn okno_otwarte(model: &Path) -> bool {
     std::fs::read_to_string(znacznik_okna(model))
         .ok()
         .and_then(|s| s.trim().parse::<u32>().ok())
-        .map(|pid| Path::new(&format!("/proc/{pid}")).exists())
+        .map(crate::system::proces_dziala)
         .unwrap_or(false)
 }

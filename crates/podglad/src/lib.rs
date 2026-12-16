@@ -57,6 +57,10 @@ pub fn uruchom_z(sciezka_modelu: Option<&Path>, podklad: Option<&Path>, opcje: O
         ..Default::default()
     };
     let (m, p) = (sciezka_modelu.map(|s| s.to_path_buf()), podklad.map(|s| s.to_path_buf()));
-    eframe::run_native("WEDMCAD", natywne, Box::new(move |_cc| Ok(Box::new(okno::App::nowy(m, p, opcje, silnik)))))
+    eframe::run_native("WEDMCAD", natywne, Box::new(move |cc| {
+        // (#25) zawsze ciemny wyglad: przy jasnym motywie Windowsa panele byly biale, a napisy na nich prawie niewidoczne
+        cc.egui_ctx.set_theme(eframe::egui::Theme::Dark);
+        Ok(Box::new(okno::App::nowy(m, p, opcje, silnik)))
+    }))
         .map_err(|e| format!("okno: {e}"))
 }

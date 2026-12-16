@@ -50,6 +50,7 @@ fn wolna_sciezka(stem: &str) -> PathBuf {
 
 pub fn importuj(zrodlo: &Path) -> Result<PathBuf, String> {
     let zrodlo = zrodlo.canonicalize().map_err(|e| format!("nie ma pliku '{}': {e}", zrodlo.display()))?;
+    let zrodlo = projekt::system::pelna(&zrodlo); // Windows: canonicalize dokleja \\?\, OpenCASCADE tego nie czyta
     if zrodlo.extension().map(|e| e.to_string_lossy().to_lowercase()) == Some("bryla".into()) { return Ok(zrodlo); }
     let t = tresc(&zrodlo)?;
     let w = przebuduj(&Model::z_tekstu(&t), &Opcje::default());

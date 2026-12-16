@@ -3,7 +3,6 @@
 //! `.bryla`), a kopie plikow w folderze `MODEL.obrazy/` (model nie traci obrazu, gdy oryginal zniknie z Pobranych).
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 /// Ulozenie obrazu: plasko na plycie (XY), pionowo z przodu (XZ) albo z boku (YZ).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -171,7 +170,7 @@ impl Obrazy {
 
 /// Rozmiar strony PDF [mm] i liczba stron (`pdfinfo` z poppler-utils).
 pub fn info_pdf(pdf: &Path, strona: u32) -> Result<([f64; 2], u32), String> {
-    let o = Command::new("pdfinfo").args(["-f", &strona.to_string(), "-l", &strona.to_string()]).arg(pdf).output().map_err(|e| format!("pdfinfo: {e}"))?;
+    let o = crate::system::poppler("pdfinfo").args(["-f", &strona.to_string(), "-l", &strona.to_string()]).arg(pdf).output().map_err(|e| crate::system::brak_poppler(&e))?;
     let t = String::from_utf8_lossy(&o.stdout);
     let stron = t.lines().find_map(|l| l.strip_prefix("Pages:")).and_then(|s| s.trim().parse().ok()).unwrap_or(1);
     // "Page    1 size: 595.276 x 841.89 pts (A4)" albo "Page size: ..."
@@ -194,8 +193,8 @@ pub fn strona_png(pdf: &Path, strona: u32) -> Result<PathBuf, String> {
     };
     if cel.exists() && nowszy(&cel, pdf) { return Ok(cel); }
     let prefiks = cel.with_extension("");
-    let o = Command::new("pdftoppm").args(["-png", "-singlefile", "-scale-to", "4096", "-f", &strona.to_string(), "-l", &strona.to_string()])
-        .arg(pdf).arg(&prefiks).output().map_err(|e| format!("pdftoppm: {e}"))?;
+    let o = crate::system::poppler("pdftoppm").args(["-png", "-singlefile", "-scale-to", "4096", "-f", &strona.to_string(), "-l", &strona.to_string()])
+        .arg(pdf).arg(&prefiks).output().map_err(|e| crate::system::brak_poppler(&e))?;
     if !o.status.success() || !cel.exists() { return Err(format!("PDF strona {strona}: {}", String::from_utf8_lossy(&o.stderr).trim())); }
     Ok(cel)
 }
@@ -249,9 +248,9 @@ pub fn podglad(model: &Path, o: &Obraz, wycinek: Option<[f64; 4]>, max_px: u32) 
             let dpi = (max_px as f64 / cw.max(ch)).min(1200.0).max(10.0);
             let px = |v: f64| (v * dpi).round() as i64;
             let tmp = std::env::temp_dir().join(format!("wedmcad_wycinek_{}", std::process::id()));
-            let o2 = Command::new("pdftoppm").args(["-png", "-singlefile", "-r", &format!("{dpi:.2}"), "-f", &o.strona.to_string(), "-l", &o.strona.to_string(),
+            let o2 = crate::system::poppler("pdftoppm").args(["-png", "-singlefile", "-r", &format!("{dpi:.2}"), "-f", &o.strona.to_string(), "-l", &o.strona.to_string(),
                 "-x", &px(x0 * k[0] / 25.4).to_string(), "-y", &px(y0 * k[1] / 25.4).to_string(), "-W", &px(cw).max(1).to_string(), "-H", &px(ch).max(1).to_string()])
-                .arg(folder(model).join(&o.plik)).arg(&tmp).output().map_err(|e| format!("pdftoppm: {e}"))?;
+                .arg(folder(model).join(&o.plik)).arg(&tmp).output().map_err(|e| crate::system::brak_poppler(&e))?;
             let png = tmp.with_extension("png");
             if !o2.status.success() { return Err(format!("pdftoppm: {}", String::from_utf8_lossy(&o2.stderr).trim())); }
             let i = image::open(&png).map_err(|e| format!("wycinek PDF: {e}"));
@@ -276,7 +275,7 @@ pub fn podglad(model: &Path, o: &Obraz, wycinek: Option<[f64; 4]>, max_px: u32) 
 pub fn tekst_pdf(model: &Path, o: &Obraz) -> Option<String> {
     if !o.pdf() { return None; }
     let s = o.strona.to_string();
-    let w = Command::new("pdftotext").args(["-layout", "-f", &s, "-l", &s]).arg(folder(model).join(&o.plik)).arg("-").output().ok()?;
+    let w = crate::system::poppler("pdftotext").args(["-layout", "-f", &s, "-l", &s]).arg(folder(model).join(&o.plik)).arg("-").output().ok()?;
     let t = String::from_utf8_lossy(&w.stdout).lines().map(|l| l.trim_end()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n");
     (!t.trim().is_empty()).then_some(t)
 }

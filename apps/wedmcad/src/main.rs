@@ -1,5 +1,7 @@
 //! `wedmcad` - parametryczny CAD 3D: okno, wiersz polecen i serwer MCP dla modeli `.bryla`.
 
+// (#25) Windows: program okienkowy, bez czarnego okna konsoli obok
+#![cfg_attr(windows, windows_subsystem = "windows")]
 mod importuj;
 mod mcp;
 mod uodpornij;
@@ -150,6 +152,7 @@ fn nadpisania(args: &[String]) -> Vec<(String, String)> {
 }
 
 fn main() {
+    projekt::system::podlacz_konsole();
     let surowe: Vec<String> = std::env::args().skip(1).collect();
     match surowe.first().map(|s| s.as_str()) {
         Some("mcp") => return mcp::uruchom(surowe.get(1).map(|s| s.as_str())),
@@ -174,7 +177,7 @@ fn main() {
             let cel = a.poz.get(1).map(|s| s.to_lowercase());
             let mut blad = false;
             // w konfiguracji agenta stale polecenie (`~/.local/bin/wedmcad`), nie folder budowania
-            let staly = std::env::var("HOME").map(|h| PathBuf::from(h).join(".local/bin/wedmcad")).ok().filter(|p| p.exists()).unwrap_or_else(projekt::miejsca::program);
+            let staly = Some(projekt::system::dom().join(".local/bin/wedmcad")).filter(|p| p.exists()).unwrap_or_else(projekt::miejsca::program);
             for z in agenci::ZNANI {
                 let wybrany = match &cel { None => false, Some(c) => c == "wszystkie" || *c == z.polecenie };
                 let jest = agenci::zainstalowany(z).is_some();
@@ -448,11 +451,12 @@ fn okno(a: &[String]) {
             uzycie(&format!("nie ma pliku {}", m.display()));
         }
         if o.zrzut.is_none() && !o.ukryte { // okna testowe i zrzuty nie zmieniaja "ostatniego modelu" uzytkownika
-            projekt::miejsca::zapamietaj_ostatni(&m.canonicalize().unwrap_or(m.clone()));
+            projekt::miejsca::zapamietaj_ostatni(&projekt::system::pelna(m));
         }
     }
+    let ukryte = o.ukryte;
     if let Err(e) = podglad::uruchom_z(model.as_deref(), podklad.as_deref(), o, silnik()) {
-        eprintln!("{e}");
+        if ukryte { eprintln!("{e}") } else { projekt::system::pokaz_blad(&e) }
         exit(1);
     }
 }

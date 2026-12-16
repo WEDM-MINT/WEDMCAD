@@ -79,7 +79,7 @@ impl Default for WyborAgenta {
     fn default() -> Self { WyborAgenta { program: crate::agenci::CLAUDE.into(), model: String::new() } }
 }
 
-fn plik() -> PathBuf { PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())).join(".config/wedmcad/ustawienia.json") }
+fn plik() -> PathBuf { crate::system::ustawienia().join("ustawienia.json") }
 
 impl Ustawienia {
     /// Wczytanie; brakujace skroty dopisane do pliku (pelna lista do recznej zmiany).

@@ -24,7 +24,14 @@ pub fn zapisz(p: &Path, tresc: impl AsRef<[u8]>) -> Result<(), String> {
         if let Ok(m) = std::fs::metadata(&cel) {
             let _ = std::fs::set_permissions(&tmp, m.permissions());
         }
-        std::fs::rename(&tmp, &cel)
+        // Windows: antywirus albo inny program potrafi na chwile trzymac plik - kilka prob zamiast bledu od razu
+        let mut proba = 0;
+        loop {
+            match std::fs::rename(&tmp, &cel) {
+                Err(_) if cfg!(windows) && proba < 10 => { proba += 1; std::thread::sleep(std::time::Duration::from_millis(50)); }
+                w => return w,
+            }
+        }
     })();
     wynik.map_err(|e| {
         let _ = std::fs::remove_file(&tmp);

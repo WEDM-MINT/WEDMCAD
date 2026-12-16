@@ -2,7 +2,7 @@
 //! albo inny agent wybrany w Ustawieniach, przez ACP (`acp.rs`, #23). Postep (teksty agenta, uzyte narzedzia) trafia do okna.
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 
 #[derive(Default)]
@@ -67,12 +67,15 @@ impl Przebieg {
 pub type Wspolny = Arc<Mutex<Przebieg>>;
 
 fn claude() -> PathBuf {
-    let dom = PathBuf::from(std::env::var("HOME").unwrap_or_default());
-    for p in [dom.join(".local/bin/claude"), dom.join(".claude/local/claude")] {
+    let dom = crate::system::dom();
+    let k = if cfg!(windows) { ".exe" } else { "" };
+    for p in [dom.join(format!(".local/bin/claude{k}")), dom.join(format!(".claude/local/claude{k}"))] {
         if p.exists() {
             return p;
         }
     }
+    // Windows: instalacja przez npm daje claude.cmd, a samo "claude" znajduje tylko .exe
+    if cfg!(windows) { if let Some(p) = crate::system::w_path(&["claude.exe", "claude.cmd"]) { return p; } }
     PathBuf::from("claude")
 }
 
@@ -88,7 +91,7 @@ Twoje wiadomości widać w oknie programu; użytkownik może Ci tam odpisać.";
 
 /// Bloki tresci z `wedmcad zadanie` (format, model, notatki z obrazami).
 fn pakiet(wedmcad: &Path, model: &Path, z_formatem: bool) -> Result<Vec<serde_json::Value>, String> {
-    let mut c = Command::new(wedmcad);
+    let mut c = crate::system::polecenie(wedmcad);
     c.arg("zadanie").arg(model).stdin(Stdio::null());
     if !z_formatem { c.arg("--bez-formatu"); }
     // limit (#20): zawieszone `wedmcad zadanie` blokowaloby przycisk agenta bez konca
@@ -137,6 +140,13 @@ pub fn uruchom_z(stan: &Wspolny, model: &Path, wedmcad: &Path, wiadomosc: Option
         };
         let zmieniony = std::fs::read_to_string(&model).ok() != znany;
         let mcp = serde_json::json!({"mcpServers": {"wedmcad": {"command": wedmcad.to_string_lossy(), "args": ["mcp", model.to_string_lossy()]}}}).to_string();
+        // (#25) Windows: JSON w argumencie psuje sie na cudzyslowach, gdy claude to skrypt .cmd - wtedy przez plik
+        #[cfg(windows)]
+        let mcp = {
+            let k = crate::system::podreczne();
+            let p = k.join(format!("mcp-{}.json", std::process::id()));
+            match std::fs::create_dir_all(&k).and_then(|_| std::fs::write(&p, &mcp)) { Ok(()) => p.to_string_lossy().to_string(), Err(_) => mcp }
+        };
         let tekst = |t: String| serde_json::json!({"type": "text", "text": t});
         // pierwsza wiadomosc niesie od razu format, model i obrazy notatek - agent nie traci rund na czytanie
         // `nowa` = agent nie pamieta rozmowy
@@ -179,7 +189,7 @@ i zachowaj zmiany użytkownika; wersja, którą pamiętasz, jest nieaktualna."))
             }
         };
         let wejscie = serde_json::json!({"type": "user", "message": {"role": "user", "content": tresc}}).to_string();
-        let mut c = Command::new(claude());
+        let mut c = crate::system::polecenie(claude());
         c.arg("-p")
             .args(["--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages"])
             .args(["--mcp-config", &mcp, "--strict-mcp-config"])

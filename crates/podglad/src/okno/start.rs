@@ -17,7 +17,7 @@ fn plik_miniatury(p: &Path) -> PathBuf {
     // FNV-1a ze sciezki: stala nazwa pliku dla modelu
     let mut h: u64 = 0xcbf29ce484222325;
     for b in p.to_string_lossy().bytes() { h ^= b as u64; h = h.wrapping_mul(0x100000001b3); }
-    PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(format!(".cache/wedmcad/miniatury/{h:016x}.png"))
+    projekt::system::podreczne().join(format!("miniatury/{h:016x}.png"))
 }
 
 fn wczytaj_obraz(p: &Path) -> Option<egui::ColorImage> {
@@ -35,7 +35,7 @@ fn zrob_miniature(model: &Path) -> Option<egui::ColorImage> {
     };
     if !nowsza(&m, model) {
         if let Some(k) = m.parent() { let _ = std::fs::create_dir_all(k); }
-        let _ = std::process::Command::new(projekt::miejsca::program())
+        let _ = projekt::system::polecenie(projekt::miejsca::program())
             .arg("okno").arg(model).arg("--zrzut").arg(&m).args(["--ukryte", "--miniatura", "--po-ms", "300"])
             .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
     }
@@ -65,7 +65,7 @@ fn kiedy(p: &Path) -> String {
     let Ok(od) = t.duration_since(std::time::UNIX_EPOCH) else { return String::new() };
     let sek = od.as_secs() as i64;
     let teraz = SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(sek);
-    // czas lokalny: przesuniecie strefy z `date +%z` (raz na uruchomienie)
+    // czas lokalny: przesuniecie strefy z systemu (raz na uruchomienie)
     let strefa = strefa_s();
     let (d, dzis) = ((sek + strefa).div_euclid(86400), (teraz + strefa).div_euclid(86400));
     let s = (sek + strefa).rem_euclid(86400);
@@ -83,9 +83,7 @@ fn strefa_s() -> i64 {
 }
 
 fn strefa_systemu() -> i64 {
-    std::process::Command::new("date").arg("+%z").output().ok()
-        .and_then(|o| { let t = String::from_utf8_lossy(&o.stdout).trim().to_string(); let z = if t.starts_with('-') { -1 } else { 1 }; let h: i64 = t.get(1..3)?.parse().ok()?; let m: i64 = t.get(3..5)?.parse().ok()?; Some(z * (h * 3600 + m * 60)) })
-        .unwrap_or(3600)
+    projekt::system::strefa_s().unwrap_or(3600)
 }
 
 /// Dzien od 1970-01-01 -> (rok, miesiac, dzien) (algorytm H. Hinnanta).
@@ -239,7 +237,7 @@ impl App {
                     if let Some(b) = self.bledy.first() { ui.add_space(6.0); ui.colored_label(Color32::from_rgb(255, 120, 100), b.as_str()); }
                     ui.add_space(8.0);
                     for (i, p) in lista.iter().enumerate() {
-                        let sciezka = p.display().to_string().replace(&std::env::var("HOME").unwrap_or_default(), "~");
+                        let sciezka = p.display().to_string().replace(&projekt::system::dom().display().to_string(), "~");
                         let wybrany = i == self.start_wybor;
                         let mini = self.miniatury.daj(ctx, p);
                         let ramka = egui::Frame::none()
@@ -277,7 +275,7 @@ impl App {
 
     /// Otwiera model w tym oknie (z ekranu startowego).
     pub(super) fn otworz_model(&mut self, p: PathBuf) {
-        let p = p.canonicalize().unwrap_or(p);
+        let p = projekt::system::pelna(&p);
         projekt::miejsca::zapamietaj_ostatni(&p);
         self._znacznik = Some(projekt::miejsca::ZnacznikOkna::zaloz(&p));
         self.sciezka = Some(p);

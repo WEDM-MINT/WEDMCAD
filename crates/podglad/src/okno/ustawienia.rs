@@ -103,7 +103,7 @@ impl App {
             }
         });
         if let Some(p) = podlacz {
-            let o = std::process::Command::new(projekt::miejsca::program()).args(["podlacz", p]).stdin(std::process::Stdio::null()).output();
+            let o = projekt::system::polecenie(projekt::miejsca::program()).args(["podlacz", p]).stdin(std::process::Stdio::null()).output();
             match o {
                 Ok(o) if o.status.success() => {}
                 Ok(o) => self.bledy = vec![String::from_utf8_lossy(&o.stderr).trim().to_string()],

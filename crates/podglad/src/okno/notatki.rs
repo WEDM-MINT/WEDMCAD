@@ -125,13 +125,14 @@ impl App {
                 ui.separator();
                 let a = self.agent();
                 egui::ScrollArea::vertical().id_salt("rozmowa").auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
-                    if let Some(b) = &a.blad { ui.colored_label(Color32::from_rgb(255, 120, 100), b); }
                     for w in &a.dziennik {
                         if w.starts_with('·') { ui.weak(w); }
                         else if w.starts_with("Ty:") { ui.label(egui::RichText::new(w).color(Color32::from_rgb(240, 170, 100))); }
                         else { ui.label(egui::RichText::new(w).color(Color32::from_rgb(150, 190, 240))); }
                         ui.add_space(2.0);
                     }
+                    // (#25) pod rozmowa, nie nad nia: lista stoi na dole, wiec blad na gorze przy dluzszej rozmowie byl niewidoczny
+                    if let Some(b) = &a.blad { ui.colored_label(Color32::from_rgb(255, 120, 100), b); }
                     // wiadomosci czekajace, az agent skonczy
                     for w in &self.kolejka {
                         ui.label(egui::RichText::new(format!("Ty: {w}")).color(Color32::from_rgb(240, 170, 100)).italics());

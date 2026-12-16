@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/occt", "crates/model", "crates/projekt", "crates/podklad", "crates/podglad", "apps/wedmcad"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 
 [workspace.dependencies]
